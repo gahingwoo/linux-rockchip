@@ -206,6 +206,8 @@
 		pinctrl-names = "default";
 		pinctrl-0 = <&dsi1_bl_en>;
 		default-brightness = <128>;
+		/* larger duty is darker on this screen, full duty is off */
+		lckfb,pwm-inverted;
 	};
 };
 

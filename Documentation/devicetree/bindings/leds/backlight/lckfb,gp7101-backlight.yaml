@@ -12,8 +12,7 @@ maintainers:
 description: |
   The GP7101 converts a duty value written over I2C into a PWM signal.
   LCKFB's 3.1 inch MIPI DSI screen for the TaishanPi 1M feeds that signal
-  to the screen's own backlight driver. Brightness runs from 0 to 254;
-  the value 255 (100% duty) switches the backlight off and is never used.
+  to the screen's own backlight driver. Brightness runs from 0 to 254.
 
 allOf:
   - $ref: common.yaml#
@@ -34,6 +33,13 @@ properties:
     maximum: 254
     default: 128
 
+  lckfb,pwm-inverted:
+    type: boolean
+    description:
+      The backlight gets darker as the duty value rises, and full duty
+      switches it off, as on LCKFB's 3.1 inch screen. The driver then
+      writes 255 minus the brightness.
+
 required:
   - compatible
   - reg
@@ -53,5 +59,6 @@ examples:
             reg = <0x58>;
             enable-gpios = <&gpio0 20 GPIO_ACTIVE_HIGH>;
             default-brightness = <128>;
+            lckfb,pwm-inverted;
         };
     };

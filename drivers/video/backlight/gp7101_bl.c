@@ -6,9 +6,11 @@
  * LCKFB 3.1 inch MIPI DSI screen (TaishanPi 1M) that signal sets the
  * brightness of the screen's own backlight driver.
  *
- * Register 0x03 takes an 8-bit duty value; a larger value is brighter.
- * The value 0xff (100% duty) switches the screen's backlight off, so
- * the driver never writes it and stops at 254.
+ * Register 0x03 takes an 8-bit duty value. On the LCKFB screen a larger
+ * value is darker and 0xff switches the backlight off, so the device tree
+ * marks it with lckfb,pwm-inverted and the driver writes 255 minus the
+ * brightness: brightness 0 is off and 254 is the brightest step. Without
+ * the property the value is written as is, and 255 is never written.
  */
 
 #include <linux/backlight.h>
@@ -26,6 +28,7 @@
 struct gp7101_bl {
 	struct i2c_client *client;
 	struct gpio_desc *enable_gpio;
+	bool inverted;
 };
 
 static int gp7101_bl_update_status(struct backlight_device *bl)
@@ -37,7 +40,8 @@ static int gp7101_bl_update_status(struct backlight_device *bl)
 	brightness = clamp(brightness, 0, GP7101_MAX_BRIGHTNESS);
 
 	ret = i2c_smbus_write_byte_data(gp->client, GP7101_REG_PWM8,
-					brightness);
+					gp->inverted ? 255 - brightness :
+						       brightness);
 	if (ret)
 		return ret;
 
@@ -72,6 +76,7 @@ static int gp7101_bl_probe(struct i2c_client *client)
 		return dev_err_probe(dev, PTR_ERR(gp->enable_gpio),
 				     "failed to get enable GPIO\n");
 
+	gp->inverted = device_property_read_bool(dev, "lckfb,pwm-inverted");
 	device_property_read_u32(dev, "default-brightness", &brightness);
 
 	props.type = BACKLIGHT_RAW;
